@@ -1,0 +1,20 @@
+{
+  "name": "top-down-racing-game",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Browser-native 2D top-down arcade racing game",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

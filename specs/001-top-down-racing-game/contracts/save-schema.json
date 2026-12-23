@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://top-down-racing.local/schemas/save-data-v1.json",
+  "title": "Top Down Racing Save Data (version 1)",
+  "description": "Structural schema for the normalized LocalStorage save document stored under the key top-down-racing.save. Cross-field invariants are listed in save-data-contract.md and enforced by SaveManager normalization and tests.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "player",
+    "garage",
+    "tracks",
+    "championship",
+    "records",
+    "transactions",
+    "claimedRewards",
+    "settings"
+  ],
+  "properties": {
+    "version": { "const": 1 },
+    "player": { "$ref": "#/$defs/player" },
+    "garage": { "$ref": "#/$defs/garage" },
+    "tracks": { "$ref": "#/$defs/tracks" },
+    "championship": { "$ref": "#/$defs/championshipState" },
+    "records": { "$ref": "#/$defs/records" },
+    "transactions": {
+      "type": "array",
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/coinTransaction" }
+    },
+    "claimedRewards": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "settings": { "$ref": "#/$defs/settings" }
+  },
+  "$defs": {
+    "vehicleId": {
+      "type": "string",
+      "enum": ["starter-gt", "drifter", "vortex", "titan", "phantom"]
+    },
+    "trackId": {
+      "type": "string",
+      "enum": [
+        "industrial-circuit",
+        "city-circuit",
+        "desert-speedway",
+        "night-circuit",
+        "technical-raceway"
+      ]
+    },
+    "difficulty": {
+      "type": "string",
+      "enum": ["easy", "normal", "hard"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["circuit", "time-trial", "championship"]
+    },
+    "upgradeLevel": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4
+    },
+    "upgradeLevels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "tires", "handling", "brakes", "nitro", "boost"],
+      "properties": {
+        "engine": { "$ref": "#/$defs/upgradeLevel" },
+        "tires": { "$ref": "#/$defs/upgradeLevel" },
+        "handling": { "$ref": "#/$defs/upgradeLevel" },
+        "brakes": { "$ref": "#/$defs/upgradeLevel" },
+        "nitro": { "$ref": "#/$defs/upgradeLevel" },
+        "boost": { "$ref": "#/$defs/upgradeLevel" }
+      }
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coins", "xp", "level", "totalRaces", "totalWins"],
+      "properties": {
+        "coins": { "type": "integer", "minimum": 0 },
+        "xp": { "type": "integer", "minimum": 0 },
+        "level": { "type": "integer", "minimum": 1 },
+        "totalRaces": { "type": "integer", "minimum": 0 },
+        "totalWins": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "garage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ownedCars", "selectedCar", "upgrades", "damage"],
+      "properties": {
+        "ownedCars": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/vehicleId" }
+        },
+        "selectedCar": { "$ref": "#/$defs/vehicleId" },
+        "upgrades": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "starter-gt": { "$ref": "#/$defs/upgradeLevels" },
+            "drifter": { "$ref": "#/$defs/upgradeLevels" },
+            "vortex": { "$ref": "#/$defs/upgradeLevels" },
+            "titan": { "$ref": "#/$defs/upgradeLevels" },
+            "phantom": { "$ref": "#/$defs/upgradeLevels" }
+          }
+        },
+        "damage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "starter-gt": { "type": "number", "minimum": 0, "maximum": 100 },
+            "drifter": { "type": "number", "minimum": 0, "maximum": 100 },
+            "vortex": { "type": "number", "minimum": 0, "maximum": 100 },
+            "titan": { "type": "number", "minimum": 0, "maximum": 100 },
+            "phantom": { "type": "number", "minimum": 0, "maximum": 100 }
+          }
+        }
+      }
+    },
+    "tracks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["unlocked"],
+      "properties": {
+        "unlocked": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/trackId" }
+        }
+      }
+    },
+    "championshipState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active", "lastCompleted"],
+      "properties": {
+        "active": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/championshipRun" },
+                { "properties": { "status": { "const": "active" } } }
+              ]
+            }
+          ]
+        },
+        "lastCompleted": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "allOf": [
+                { "$ref": "#/$defs/championshipRun" },
+                { "properties": { "status": { "const": "completed" } } }
+              ]
+            }
+          ]
+        }
+      },
+      "not": {
+        "required": ["active", "lastCompleted"],
+        "properties": {
+          "active": { "type": "object" },
+          "lastCompleted": { "type": "object" }
+        }
+      }
+    },
+    "championshipRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "definitionId",
+        "difficulty",
+        "status",
+        "events",
+        "currentEventIndex",
+        "startedAt",
+        "completedAt",
+        "finalPosition",
+        "rewards"
+      ],
+      "properties": {
+        "runId": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "definitionId": { "const": "nova-championship" },
+        "difficulty": { "$ref": "#/$defs/difficulty" },
+        "status": { "type": "string", "enum": ["active", "completed"] },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/championshipEvent" }
+        },
+        "currentEventIndex": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "startedAt": { "type": "integer", "minimum": 0 },
+        "completedAt": {
+          "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 0 }]
+        },
+        "finalPosition": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 1, "maximum": 6 }
+          ]
+        },
+        "rewards": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/championshipRewards" }
+          ]
+        }
+      }
+    },
+    "championshipRewards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["coins", "xp", "refIds"],
+      "properties": {
+        "coins": { "type": "integer", "minimum": 0 },
+        "xp": { "type": "integer", "minimum": 0 },
+        "refIds": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "championshipEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "trackId", "laps", "status", "classification"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "trackId": { "$ref": "#/$defs/trackId" },
+        "laps": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "status": { "type": "string", "enum": ["upcoming", "completed"] },
+        "classification": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": { "$ref": "#/$defs/classificationEntry" }
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": { "status": { "const": "completed" } },
+        "required": ["status"]
+      },
+      "then": {
+        "properties": {
+          "classification": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": { "$ref": "#/$defs/classificationEntry" }
+          }
+        }
+      },
+      "else": {
+        "properties": { "classification": { "type": "null" } }
+      }
+    },
+    "classificationEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["competitorId", "position", "points", "totalTimeMs"],
+      "properties": {
+        "competitorId": {
+          "type": "string",
+          "enum": [
+            "player",
+            "rival-voss",
+            "rival-reyes",
+            "rival-park",
+            "rival-stone",
+            "rival-turner"
+          ]
+        },
+        "position": { "type": "integer", "minimum": 1, "maximum": 6 },
+        "points": { "type": "integer", "minimum": 0 },
+        "totalTimeMs": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "integer", "minimum": 1 }
+          ]
+        }
+      }
+    },
+    "records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bestLaps"],
+      "properties": {
+        "bestLaps": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "industrial-circuit": { "$ref": "#/$defs/bestLapRecord" },
+            "city-circuit": { "$ref": "#/$defs/bestLapRecord" },
+            "desert-speedway": { "$ref": "#/$defs/bestLapRecord" },
+            "night-circuit": { "$ref": "#/$defs/bestLapRecord" },
+            "technical-raceway": { "$ref": "#/$defs/bestLapRecord" }
+          }
+        }
+      }
+    },
+    "bestLapRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timeMs", "vehicleId", "mode", "achievedAt"],
+      "properties": {
+        "timeMs": { "type": "integer", "minimum": 1 },
+        "vehicleId": { "$ref": "#/$defs/vehicleId" },
+        "mode": { "$ref": "#/$defs/mode" },
+        "achievedAt": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "coinTransaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "amount",
+        "category",
+        "refId",
+        "balanceAfter",
+        "timestamp"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "enum": ["award", "spend"] },
+        "amount": { "type": "integer", "minimum": 1 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "race-completion",
+            "race-lap",
+            "race-win",
+            "championship",
+            "time-trial",
+            "time-trial-best",
+            "level-up",
+            "purchase-vehicle",
+            "upgrade",
+            "repair"
+          ]
+        },
+        "refId": { "type": "string", "minLength": 1 },
+        "balanceAfter": { "type": "integer", "minimum": 0 },
+        "timestamp": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "masterVolume",
+        "musicVolume",
+        "sfxVolume",
+        "musicEnabled",
+        "sfxEnabled",
+        "difficulty"
+      ],
+      "properties": {
+        "masterVolume": { "type": "number", "minimum": 0, "maximum": 1 },
+        "musicVolume": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sfxVolume": { "type": "number", "minimum": 0, "maximum": 1 },
+        "musicEnabled": { "type": "boolean" },
+        "sfxEnabled": { "type": "boolean" },
+        "difficulty": { "$ref": "#/$defs/difficulty" }
+      }
+    }
+  }
+}
